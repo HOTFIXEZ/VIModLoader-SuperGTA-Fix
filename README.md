@@ -10,10 +10,15 @@ OPTIMIZED FOR PS5. I optimized the effects of ground slams for less frame drops.
 
 NOT TESTED WITH OTHER MODS NOT SURE ON COMPATIBILITY WITH OTHER MODS
 
-How to install
-Close the game.
-Send VImodloader-beta-0.35-supergta-final.elf to your PS5 on port 9021.
-Open the game and wait for "VIModLoader: mods loaded".
+How to install:
+
+-Close the game.
+
+-Send VImodloader-beta-0.35-supergta-final.elf to your PS5 on port 9021.
+
+-Open the game and wait for "VIModLoader: mods loaded".
+
+
 If an older version of VIModLoader that is not this one without the crash fix is already running, you need to restart your PS5 before running this .elf after installing this version, you can just run newer versions of this .elf over it, if the original author accepts my pull request and implements the changes you will be able to download his from then on with the same fix IF he doesnt change it.
 
 Tested on
