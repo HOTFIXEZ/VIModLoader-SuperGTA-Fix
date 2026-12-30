@@ -251,6 +251,7 @@ static void wait_and_serve(int pid) {
     static int busy;
     for (int ms = 0, photos = 0, watches = 0, step; ms < POLL_S * 1000; ms += step) {
         step = busy > 0 ? READ_POLL_MS : READ_IDLE_MS;
+        kernel_rest();
         usleep((useconds_t)step * 1000);
         const int served = serve_reads(pid, g_reads);
         if (served < 0) return;
@@ -896,8 +897,45 @@ static int only_loader(void) {
     a.sin_family = AF_INET;
     a.sin_port = htons(LOCK_PORT);
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    return bind(s, (struct sockaddr*)&a, sizeof a) == 0 && listen(s, 1) == 0;
+    const int again = 1;
+    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &again, sizeof again);
+    if (bind(s, (struct sockaddr*)&a, sizeof a) == 0 && listen(s, 1) == 0) return 1;
+    close(s), g_door = -1;
+    return 0;
 }
+
+#ifdef MODS_FOLDER
+__attribute__((noreturn)) static void leave_now(void) { kernel_rest(); _exit(1); }
+
+__attribute__((noreturn)) static void step_aside(void) {
+    const int asks = g_relief;
+    printf("relevo: otro cargador toma el sitio; este se queda dormido\n");
+    manage_stop();
+    disk_clear();
+    free(g_from_folder.pack), g_from_folder.pack = 0;
+    close(g_door);
+    if (g_say) say_keep(), fclose(g_say), g_say = 0;
+    kernel_rest();
+    handover_say(asks, 'Y');
+    handover_bye(asks);
+    for (;;) usleep(900000);
+}
+static int take_over(void) {
+    struct sockaddr_in a = {0};
+    a.sin_family = AF_INET;
+    a.sin_port = htons(LOCK_PORT);
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    const int s = socket(AF_INET, SOCK_STREAM, 0);
+    if (s < 0) return TAKEN_NO;
+    const int got = connect(s, (struct sockaddr*)&a, sizeof a) ? TAKEN_NO : handover_ask(s);
+    close(s);
+    for (int i = 0; got == TAKEN_YES && i < 50; i++) {
+        if (only_loader()) return TAKEN_YES;
+        usleep(100000);
+    }
+    return got == TAKEN_YES ? TAKEN_NO : got;
+}
+#endif
 
 static void print_counters(int pid) {
     uint64_t d[4], f[3];
@@ -1031,7 +1069,14 @@ int main(void) {
     signal(SIGPIPE, SIG_IGN);
 #ifdef MODS_FOLDER
     kernel_rest();
-    if (!only_loader()) { notice("VIModLoader is already running."); page_knock(LOCK_PORT); return 1; }
+    if (!only_loader()) {
+        notice("VIModLoader: taking over from the loader that is running. Wait...");
+        const int taken = take_over();
+        if (taken == TAKEN_GAME) notice("VIModLoader did NOT start. Close the game first, then send it again.");
+        else if (taken == TAKEN_OLD) notice("VIModLoader did NOT start. The loader that is running can't step aside. Restart the PS5 once, then send it again.");
+        else if (taken != TAKEN_YES) notice("VIModLoader did NOT start. The other loader did not answer. Restart the PS5, then send it again.");
+        if (taken != TAKEN_YES) leave_now();
+    }
     mkdir(MODS_HOME, 0777);
     say_open();
     printf("consola: firmware %08x, cargador " VIMODLOADER "\n", kernel_get_fw_version());
@@ -1077,6 +1122,7 @@ int main(void) {
             done = -1;
 #ifdef MODS_FOLDER
             hide_data();
+            if (g_relief >= 0 && !g_data_shown) step_aside();
             prepare_turn();
 #endif
             continue;

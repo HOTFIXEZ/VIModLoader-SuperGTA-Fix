@@ -6,6 +6,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 #include "manage/manage.h"
+#include "handover.h"
 
 enum { PAGE_HOLD_TRIES = 200, PAGE_HOLD_MS = 50 };
 
@@ -16,19 +17,14 @@ static int g_page_wanted = 1;
 
 static const char* page_busy(void) { return atomic_load(&g_page_busy); }
 
-static void page_knock(int port) {
-    struct sockaddr_in a = {0};
-    const int s = socket(AF_INET, SOCK_STREAM, 0);
-    if (s < 0) return;
-    a.sin_family = AF_INET;
-    a.sin_port = htons((uint16_t)port);
-    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    if (connect(s, (struct sockaddr*)&a, sizeof a)) printf("mods: no contesta el cargador que ya estaba\n");
-    close(s);
-}
-static int page_knocked(int door) {
+static int g_relief = -1;
+static int page_knocked(int door, int game_open) {
     int times = 0;
-    for (int c; (c = accept(door, 0, 0)) >= 0; times++) close(c);
+    for (int c; (c = accept(door, 0, 0)) >= 0;) {
+        if (!handover_asked(c)) { close(c), times++; continue; }
+        if (game_open || g_relief >= 0) { handover_say(c, game_open ? 'G' : 'N'), handover_bye(c); continue; }
+        g_relief = c;
+    }
     return times;
 }
 
@@ -37,8 +33,12 @@ static void page_start(int door, const struct ManageHooks* hooks) {
     if (manage_start(hooks, 0)) printf("mods: la pagina no arranca; lo demas sigue igual\n"), g_page_wanted = 0;
 }
 static void page_turn(int door, int game_open) {
-    const int knocked = page_knocked(door);
+    const int knocked = page_knocked(door, game_open);
     atomic_store(&g_page_busy, game_open ? kPageGame : 0);
+    if (g_relief >= 0 && (game_open || !handover_there(g_relief))) {
+        if (game_open) handover_say(g_relief, 'G');
+        handover_bye(g_relief), g_relief = -1;
+    }
     if (game_open) {
         if (knocked) notice("VIModLoader: close the game to change your mods.");
         g_page_wanted = 0;
