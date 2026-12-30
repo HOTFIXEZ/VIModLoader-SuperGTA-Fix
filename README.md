@@ -16,7 +16,7 @@ How to install:
 
 -Close the game.
 
--Send VImodloader-beta-0.35-supergta-final.elf to your PS5 on port 9021.
+-Send VImodloader-beta-0.35.1-SuperFix.elf to your PS5 on port 9021.
 
 -Open the game and wait for "VIModLoader: mods loaded".
 
