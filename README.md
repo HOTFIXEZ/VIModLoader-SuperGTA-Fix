@@ -32,13 +32,19 @@ VIModLoader beta 0.35 – SuperGTA smooth flight build
 An unofficial build of VIModLoader beta 0.35 that makes SuperGTA run smoothly on PS5. All the changes are in the loader. No SuperGTA files are changed.
 
 What's fixed
+
 No more mid-air freeze: Jason no longer stops for about 1.3 seconds when launching or going from hovering to fast flight. A large sound file was being read from disk each time, and now it stays in memory.
+
 No more small hitches while flying or hovering: the mod was missing its turn in some frames. The loader now makes sure it gets one.
+
 Smoother ground slams: hard landings dropped to about 20–24 fps for 2 seconds. The dust and rocks now have a size limit, and hard slams use two smoke clouds instead of four. Light landings and take-offs look the same.
+
 Swap loaders without restarting the PS5: close the game, wait about 5 seconds, send the new loader, then open the game again.
-Good to know
+
 Hard slams have less dust and smaller rocks than the original mod. Hard punches and wall hits that use the same effects are toned down too.
+
 SuperGTA is not included. Download it from its author.
+
 Credits
 VIModLoader by flashierpeak
 SuperGTA by DannyMZ
