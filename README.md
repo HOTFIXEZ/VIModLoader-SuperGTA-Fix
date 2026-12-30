@@ -28,7 +28,6 @@ Full Changelog: https://github.com/HOTFIXEZ/VIModLoader-SuperGTA-Fix/commits/Sup
 
 AI jargon if you want to know the gritty details
 
-VIModLoader beta 0.35 – SuperGTA smooth flight build
 An unofficial build of VIModLoader beta 0.35 that makes SuperGTA run smoothly on PS5. All the changes are in the loader. No SuperGTA files are changed.
 
 What's fixed
