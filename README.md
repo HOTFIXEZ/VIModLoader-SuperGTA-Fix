@@ -18,9 +18,6 @@ How to install:
 
 -Open the game and wait for "VIModLoader: mods loaded".
 
-
-If an older version of VIModLoader that is not this one without the crash fix is already running, you need to restart your PS5 before running this .elf after installing this version, you can just run newer versions of this .elf over it, if the original author accepts my pull request and implements the changes you will be able to download his from then on with the same fix IF he doesnt change it.
-
 Tested on
 PS5 Pro, firmware 14.42
 GTA VI PPSA01547, version 01.003.001
