@@ -1,3 +1,49 @@
+The stutter and freeze on faster flight/while flying was really annoying so i made a custom version of VIModLoader and managed to get everything fixed and running smoothly, here is the .elf file.
+
+TESTED ON FW 14.42 PPSA01547 V1.003
+
+I also fixed the crash when updating the .elf payload it only works if you already have the updated fix so restart your console first before sending this payload.
+
+Once you install this version you wont need to restart the console everytime you update instead you just run the new .elf over the older one. This may change when the original author updates the mod loader again and makes different changes.
+
+OPTIMIZED FOR PS5. I optimized the effects of ground slams for less frame drops.
+
+NOT TESTED WITH OTHER MODS NOT SURE ON COMPATIBILITY WITH OTHER MODS
+
+How to install
+Close the game.
+Send VImodloader-beta-0.35-supergta-final.elf to your PS5 on port 9021.
+Open the game and wait for "VIModLoader: mods loaded".
+If an older version of VIModLoader that is not this one without the crash fix is already running, you need to restart your PS5 before running this .elf after installing this version, you can just run newer versions of this .elf over it, if the original author accepts my pull request and implements the changes you will be able to download his from then on with the same fix IF he doesnt change it.
+
+Tested on
+PS5 Pro, firmware 14.42
+GTA VI PPSA01547, version 01.003.001
+SuperGTA v1.2.9
+Support for game version 01.002.001 is included but has not been tested.
+
+Full Changelog: https://github.com/HOTFIXEZ/VIModLoader-SuperGTA-Fix/commits/SuperGTA
+
+AI jargon if you want to know the gritty details
+
+VIModLoader beta 0.35 – SuperGTA smooth flight build
+An unofficial build of VIModLoader beta 0.35 that makes SuperGTA run smoothly on PS5. All the changes are in the loader. No SuperGTA files are changed.
+
+What's fixed
+No more mid-air freeze: Jason no longer stops for about 1.3 seconds when launching or going from hovering to fast flight. A large sound file was being read from disk each time, and now it stays in memory.
+No more small hitches while flying or hovering: the mod was missing its turn in some frames. The loader now makes sure it gets one.
+Smoother ground slams: hard landings dropped to about 20–24 fps for 2 seconds. The dust and rocks now have a size limit, and hard slams use two smoke clouds instead of four. Light landings and take-offs look the same.
+Swap loaders without restarting the PS5: close the game, wait about 5 seconds, send the new loader, then open the game again.
+Good to know
+Hard slams have less dust and smaller rocks than the original mod. Hard punches and wall hits that use the same effects are toned down too.
+SuperGTA is not included. Download it from its author.
+Credits
+VIModLoader by flashierpeak
+SuperGTA by DannyMZ
+Fixes by HOTFIXEZ, made with help from Claude
+SHA-256: a75341c2efd6d9f3b2b5a9c3fb010fdd777b832b5109d257aba6f083cb003ffb
+
+
 <p align="center"><img src="assets/logo/logo.png" width="360" alt="VIModLoader"></p>
 
 <p align="center">Runs PC mods for GTA VI on PS5, <b>as they are</b>.<br>
