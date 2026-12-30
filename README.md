@@ -12,6 +12,8 @@ NOT TESTED WITH OTHER MODS NOT SURE ON COMPATIBILITY WITH OTHER MODS
 
 How to install:
 
+-Follow the instructions on this page https://github.com/flashierpeak/VIModLoader/releases for SuperGTA install
+
 -Close the game.
 
 -Send VImodloader-beta-0.35-supergta-final.elf to your PS5 on port 9021.
