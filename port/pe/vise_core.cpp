@@ -1,5 +1,7 @@
 #include "vise_core.h"
 
+#include "ground_fx.h"
+
 #include <stdlib.h>
 #include <string.h>
 
@@ -171,6 +173,7 @@ VISE_CALL vise_status_t invoke_native(void* ctx, uint64_t id, vise_native_ctx_v1
     static const auto call = vicehook_fn<uint64_t*>("nativeCall");
     memset(c->returns, 0, sizeof c->returns);
     c->return_count = 0;
+    if (ground_fx_limit(id, c->args, c->arg_count) == Ground::LeftOut) return c->return_count = VISE_NATIVE_MAX_RETURNS, VISE_OK;
     vise_status_t own;
     if (vise_own_call(id, c, &own)) return own;
     if (!exists(id)) return VISE_ERR_NOT_FOUND;
