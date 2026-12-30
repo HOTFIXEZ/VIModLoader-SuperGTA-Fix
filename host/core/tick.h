@@ -31,6 +31,7 @@ size_t queue_size();
 
 void tick_set_clock(ClockFn f);
 void tick_set_gate(GateFn f, void (*over)() = nullptr);
+void tick_set_worth(GateFn f);
 void tick_set_paint(PaintFn paint, GateFn due);
 void tick_set_after(PaintFn f);
 bool tick_paint_now(PaintFn paint);
@@ -42,6 +43,7 @@ void tick_leave();
 uint64_t tick_hook(void* ctx, uint64_t body_va);
 
 bool in_tick();
+bool in_tick_here();
 void* tick_ctx();
 uint32_t tick_ms();
 uint64_t frame();

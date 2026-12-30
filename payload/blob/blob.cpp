@@ -205,10 +205,24 @@ void keys_cb(void*) {
     vp::queue_push(keys_cb, nullptr);
 }
 
+// GET_GAME_TIMER, GET_FRAME_TIME, DOES_ENTITY_EXIST, IS_ENTITY_DEAD, GET_ENTITY_COORDS, IS_PLAYER_PLAYING, GET_PLAYER_INDEX, IS_CONTROL_PRESSED
+constexpr uint64_t kListened[vp::kListenedNatives] = {0x582c0998b0981713ull, 0xeb31c3c7a18dfdd6ull, 0xd1f0e9882bd42914ull, 0x18afb44582a4e077ull,
+                                             0x6c660bb25792a0f9ull, 0x93551a734004ca67ull, 0x26a8372bb81c7a4full, 0x6a8da5b50c5de432ull};
+bool listened(uint64_t id) {
+    for (const uint64_t one : kListened)
+        if (one == id) return g_head.by_data != 0;
+    return false;
+}
+
 uint64_t watch_address(uint64_t id) {
     static const uint64_t ped = vp_host_native_by_name("PLAYER_PED_ID")->id;
     const int row = id == ped ? -1 : vp::any_native_row(id);
-    return row >= 0 && (vp_native_watchable[row / 8] >> row % 8 & 1) ? vp::any_native_va(id) : 0;
+    return row >= 0 && (vp_native_watchable[row / 8] >> row % 8 & 1 || listened(id)) ? vp::any_native_va(id) : 0;
+}
+
+void on_listened(vp::NativeCtx* ctx, uint64_t) { vp::clock_heard(ctx); }
+void listen() {
+    for (const uint64_t one : kListened) vp::watch_add_inner(one, &on_listened);
 }
 
 void install_phone() {
@@ -388,6 +402,7 @@ static void start_mod() {
 #endif
     if (starts_ui(g_head.mode)) start_ui();
     vp::probe_start();
+    if (g_head.by_data) listen();
     vp::bridge_set_arg_filter(&vp::compat_args);
     vp::bridge_set_result_filter(&vp::controls_result);
     vp::bridge_set_around(&vp::shelf_lend, &vp::shelf_take_back);

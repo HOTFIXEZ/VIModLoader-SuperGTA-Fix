@@ -21,7 +21,7 @@ struct Seen {
 
 constexpr int64_t kTlsRunner = -0x180;
 constexpr uint64_t kRunnerProgram = 0x08, kRunnerFromProgram = 0x18;
-constexpr int32_t kTrusted = 8;
+constexpr int32_t kTrusted = 8, kUnsteady = 300;
 
 ClockNatives g_natives{};
 ClockStats g_stats{};
@@ -29,6 +29,8 @@ uint64_t g_chosen_program;
 uint64_t g_lent;
 uint64_t g_was_program, g_was_from[2];
 bool g_refused;
+int32_t g_now = kNone, g_asked = kNone, g_absent_at = kNone;
+bool g_from_heard;
 int32_t g_last_frame = kNone;
 int32_t g_last_paint = kNone;
 int32_t g_elect_start = kNone;
@@ -112,6 +114,10 @@ bool lend() {
     g_refused = true;
     return false;
 }
+void frame_starts(int32_t frame) {
+    if (g_now != kNone && g_chosen != kNone && frame - g_now < kLostFrames && g_asked != kNone && g_asked < frame - 1) g_absent_at = frame - 1;
+    g_now = frame;
+}
 bool order(int32_t frame, int32_t thread) {
     if (!g_natives.thread_active || !g_natives.runner_table || g_chosen == kNone) return false;
     if (thread == g_chosen) {
@@ -142,6 +148,7 @@ bool clock_install(const ClockNatives& n) {
     g_natives = n;
     tick_set_clock(&clock_ms);
     tick_set_gate(&clock_gate, &clock_turn_over);
+    tick_set_worth(&clock_worth_waiting);
     return true;
 }
 
@@ -152,6 +159,8 @@ bool clock_gate() {
     if (frame == g_last_frame && !g_natives.thread_active) return false;
     const int32_t thread = call_int(g_natives.this_thread);
     if (thread <= 0) return false;
+    if (frame != g_now) frame_starts(frame);
+    if (thread == g_chosen && !g_from_heard) g_asked = frame;
     const bool may = order(frame, thread);
     if (elected(frame, thread)) {
         if (frame == g_last_frame) return false;
@@ -163,6 +172,17 @@ bool clock_gate() {
     return count(frame, true), true;
 }
 bool clock_stands_in() { return g_lent != 0; }
+bool clock_worth_waiting() {
+    return g_chosen != kNone && call_int(g_natives.frame_count) != g_last_frame && call_int(g_natives.this_thread) == g_chosen;
+}
+void clock_heard(void* ctx) {
+    if (g_chosen == kNone || in_tick_here()) return;
+    const int32_t frame = call_int(g_natives.frame_count);
+    if (frame == g_last_frame || g_absent_at == kNone || frame - g_absent_at > kUnsteady || call_int(g_natives.this_thread) != g_chosen) return;
+    g_from_heard = true;
+    tick_enter(ctx);
+    g_from_heard = false;
+}
 void clock_turn_over() { give_back(); }
 ClockStats clock_stats() { return g_stats; }
 
@@ -179,7 +199,8 @@ void clock_reset() {
     g_natives = ClockNatives{};
     g_stats = ClockStats{};
     g_chosen_program = g_lent = 0;
-    g_refused = false;
+    g_refused = g_from_heard = false;
+    g_now = g_asked = g_absent_at = kNone;
     g_last_frame = kNone;
     g_last_paint = kNone;
     g_elect_start = kNone;

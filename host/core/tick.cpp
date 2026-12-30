@@ -3,6 +3,7 @@
 #include "tick.h"
 
 #include "native_call.h"
+#include "spawn.h"
 
 namespace vp {
 
@@ -28,8 +29,12 @@ Queue g_queue{};
 TickStats g_stats{};
 uint64_t g_frame = 0;
 bool g_in_tick = false;
+uint64_t g_owner = 0;
+bool g_no_use = false;
+constexpr uint64_t kLateTicks = 3200000;
 ClockFn g_clock = nullptr;
 GateFn g_gate = nullptr;
+GateFn g_worth = nullptr;
 void (*g_over)() = nullptr;
 PaintFn g_paint = nullptr;
 PaintFn g_after = nullptr;
@@ -150,6 +155,23 @@ bool pause_due() {
     return true;
 }
 
+// Another thread holds the turn (it is painting, or it asked first). The script that gives the
+// mods their turn may call only once a frame: if it leaves now, the mods lose the whole frame.
+bool taken() { return __atomic_exchange_n(&g_in_tick, true, __ATOMIC_ACQUIRE); }
+void mine() {
+    __atomic_store_n(&g_no_use, false, __ATOMIC_RELAXED);
+    __atomic_store_n(&g_owner, thread_base(), __ATOMIC_RELAXED);
+}
+bool wait_for_it() {
+    if (!g_worth || __atomic_load_n(&g_owner, __ATOMIC_RELAXED) == thread_base() || __atomic_load_n(&g_no_use, __ATOMIC_RELAXED) || !g_worth()) return false;
+    for (const uint64_t from = __builtin_ia32_rdtsc(); __builtin_ia32_rdtsc() - from < kLateTicks;) {
+        if (!in_tick() && !taken()) return true;
+        __builtin_ia32_pause();
+    }
+    __atomic_store_n(&g_no_use, true, __ATOMIC_RELAXED);
+    return false;
+}
+
 }
 
 bool queue_push(WorkFn fn, void* user) {
@@ -166,10 +188,11 @@ bool queue_push(WorkFn fn, void* user) {
 size_t queue_size() { return g_queue.count; }
 
 void tick_enter(void* ctx) {
-    if (__atomic_exchange_n(&g_in_tick, true, __ATOMIC_ACQUIRE)) {
+    if (taken() && !wait_for_it()) {
         __atomic_fetch_add(&g_stats.reentries, 1, __ATOMIC_RELAXED);
         return;
     }
+    mine();
     if (!g_gate || g_gate()) {
         run_tick(ctx);
         if (g_over) g_over();
@@ -180,7 +203,8 @@ void tick_enter(void* ctx) {
 }
 
 bool tick_paint_now(PaintFn paint) {
-    if (__atomic_exchange_n(&g_in_tick, true, __ATOMIC_ACQUIRE)) return false;
+    if (taken()) return false;
+    mine();
     paint();
     tick_leave();
     return true;
@@ -201,10 +225,11 @@ bool tick_paused_lately() {
 }
 bool tick_borrow(uint32_t (*real_ms)(), uint32_t ms, WorkFn work, void* user) {
     const uint32_t from = real_ms();
-    while (__atomic_exchange_n(&g_in_tick, true, __ATOMIC_ACQUIRE)) {
+    while (taken()) {
         if (real_ms() - from >= ms) return false;
         __builtin_ia32_pause();
     }
+    mine();
     work(user);
     tick_leave();
     return true;
@@ -215,6 +240,7 @@ bool tick_after_stall() { return g_after_stall; }
 void tick_leave() {
     if (!in_tick()) return;
     g_ctx = nullptr;
+    __atomic_store_n(&g_owner, uint64_t{0}, __ATOMIC_RELAXED);
     __atomic_store_n(&g_in_tick, false, __ATOMIC_RELEASE);
 }
 
@@ -225,6 +251,7 @@ uint64_t tick_hook(void* ctx, uint64_t body_va) {
 
 void tick_set_clock(ClockFn f) { g_clock = f; }
 void tick_set_gate(GateFn f, void (*over)()) { g_gate = f, g_over = f ? over : nullptr; }
+void tick_set_worth(GateFn f) { g_worth = f; }
 void tick_set_paint(PaintFn paint, GateFn due) {
     g_paint = due ? paint : nullptr;
     g_paint_due = due;
@@ -233,6 +260,7 @@ void tick_set_paint(PaintFn paint, GateFn due) {
 void tick_set_after(PaintFn f) { g_after = f; }
 
 bool in_tick() { return __atomic_load_n(&g_in_tick, __ATOMIC_ACQUIRE); }
+bool in_tick_here() { return in_tick() && __atomic_load_n(&g_owner, __ATOMIC_RELAXED) == thread_base(); }
 void* tick_ctx() { return g_ctx; }
 uint32_t tick_ms() { return now_ms(); }
 uint64_t frame() { return g_frame; }
@@ -295,7 +323,9 @@ void tick_reset() {
     g_frame = 0;
     g_in_tick = false;
     g_clock = nullptr;
-    g_gate = nullptr;
+    g_gate = g_worth = nullptr;
+    g_owner = 0;
+    g_no_use = false;
     g_over = nullptr;
     g_paint = nullptr;
     g_after = nullptr;
